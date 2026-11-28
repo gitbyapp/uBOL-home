@@ -1,0 +1,52 @@
+diff --git a/platform/mv3/extension/js/alarms.js b/platform/mv3/extension/js/alarms.js
+--- a/platform/mv3/extension/js/alarms.js
++++ b/platform/mv3/extension/js/alarms.js
+@@ -52,7 +52,7 @@
+ }
+ 
+ export async function removeJob(name) {
+-    const before = await localRead('deferredJobs');
++    const before = await localRead('deferredJobs') || [];
+     const after = before.filter(a => a.name !== name);
+     if ( after.length === before.length ) { return; }
+     setupJobsAlarm(after);
+diff --git a/platform/mv3/extension/js/backup-restore.js b/platform/mv3/extension/js/backup-restore.js
+--- a/platform/mv3/extension/js/backup-restore.js
++++ b/platform/mv3/extension/js/backup-restore.js
+@@ -59,7 +59,9 @@
+     if ( currentConfig.strictBlockMode !== defaultConfig.strictBlockMode ) {
+         out.strictBlockMode = currentConfig.strictBlockMode;
+     }
+-    const { enabledRulesets } = currentConfig;
++    const importedLists = await getImportedLists();
++    out.importedLists = importedLists.map(a => a.id);
++    const { enabledRulesets } = currentConfig;
+     const customRulesets = [];
+     for ( const id of enabledRulesets ) {
+         if ( defaultConfig.rulesets.includes(id) ) { continue; }
+@@ -132,12 +134,19 @@
+     const importedLists = await getImportedLists();
+     const importedListIds = importedLists.map(a => a.id);
+     const reImport = /^[a-z-]+:\/\//;
+-    const importedListsToAdd = enabledRulesets.filter(a =>
+-        reImport.test(a) && importedListIds.includes(a) === false
+-    );
+-    const importedListsToRemove = importedListIds.filter(a =>
+-        enabledRulesets.includes(a) === false
+-    );
++    const targetImportedListIds = new Set(enabledRulesets.filter(a => reImport.test(a)));
++    if ( Array.isArray(targetConfig.importedLists) ) {
++        for ( const id of targetConfig.importedLists ) {
++            if ( typeof id !== 'string' || reImport.test(id) === false ) { continue; }
++            targetImportedListIds.add(id);
++        }
++    }
++    const importedListsToAdd = Array.from(targetImportedListIds).filter(a =>
++        importedListIds.includes(a) === false
++    );
++    const importedListsToRemove = importedListIds.filter(a =>
++        targetImportedListIds.has(a) === false
++    );
+     if ( importedListsToRemove.length ) {
+         await removeImportedLists(importedListsToRemove);
+     }
