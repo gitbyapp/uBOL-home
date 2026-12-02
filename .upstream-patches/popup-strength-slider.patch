@@ -1,0 +1,1119 @@
+diff --git a/platform/mv3/extension/_locales/en/messages.json b/platform/mv3/extension/_locales/en/messages.json
+index 4dc16b040..a2cf93ac6 100644
+--- a/platform/mv3/extension/_locales/en/messages.json
++++ b/platform/mv3/extension/_locales/en/messages.json
+@@ -39,6 +39,33 @@
+     "message": "Documentation",
+     "description": "Link to documentation in About pane"
+   },
++  "popupFilteringStrengthLabel": {
++    "message": "Filtering strength"
++  },
++  "popupModeApplying": {
++    "message": "Applying…"
++  },
++  "popupMode0Description": {
++    "message": "Nothing is blocked on this site."
++  },
++  "popupMode1Description": {
++    "message": "Blocks ads and trackers by network request. Needs no access to page content."
++  },
++  "popupMode2Description": {
++    "message": "Also hides leftover ad space and fixes pages, using rules for this site. Recommended."
++  },
++  "popupMode3Description": {
++    "message": "Adds generic hiding rules on top. Most thorough, can slow heavy pages."
++  },
++  "popupNoCustomFilters": {
++    "message": "None yet"
++  },
++  "popupToolsNeedWebsite": {
++    "message": "Page tools work on websites only."
++  },
++  "popupTipMatchedRules": {
++    "message": "Show matched rules"
++  },
+   "popupFilteringModeLabel": {
+     "message": "filtering mode",
+     "description": "Label in the popup panel for the current filtering mode"
+@@ -47,6 +74,10 @@
+     "message": "On this website",
+     "description": "Label in the popup panel for the local tools section"
+   },
++  "popupFilteringModeChangeError": {
++    "message": "Could not change the filtering mode. Try again.",
++    "description": "Shown in the popup when the requested site filtering mode could not be applied."
++  },
+   "popupTipReport": {
+     "message": "Report an issue",
+     "description": "Tooltip used for the 'chat' icon in the panel"
+diff --git a/platform/mv3/extension/css/popup.css b/platform/mv3/extension/css/popup.css
+index 4ba07d912..3f45fa28d 100644
+--- a/platform/mv3/extension/css/popup.css
++++ b/platform/mv3/extension/css/popup.css
+@@ -1,236 +1,365 @@
+-@keyframes spin {
+-    0% { transform: rotate(0deg); }
+-    100% { transform: rotate(360deg); }
+-    }
+-@keyframes busy {
+-    to { opacity: 90%; }
+-}
+-
+-/* External CSS values override */
+-.fa-icon.fa-icon-badged > .fa-icon-badge {
+-    bottom: auto;
+-    top: -20%;
+-}
+-
+ :root {
+-    --popup-min-width: calc(
+-        var(--filtering-mode-slider-width) +
+-        var(--filtering-mode-button-size) / 2
+-    );
+-}
+-
+-:root body,
+-:root.mobile body {
+-    --popup-gap: var(--font-size);
+-    --popup-gap-thin: calc(0.5 * var(--popup-gap));
+-    --popup-gap-extra-thin: calc(0.25 * var(--popup-gap));
+-    min-width: var(--popup-min-width);
+-}
+-:root body.loading {
+-    visibility: hidden;
+-}
+-a {
+-    color: var(--ink-1);
+-        fill: var(--ink-1);
+-    text-decoration: none;
+-}
+-:focus {
+-    outline: 0;
+-}
+-
++    --wallpaper: linear-gradient(180deg, #f7eef3, #efeaf6 55%, #e9f0f8);
++    --popup-ink: #1c1c1e;
++    --popup-ink2: #5d5966;
++    --popup-ink3: #8a8592;
++    --popup-accent: #a31f3f;
++    --popup-error: #b3261e;
++    --glass: rgba(255, 255, 255, .72);
++    --glass-hover: rgba(255, 255, 255, .9);
++    --glass-rim: rgba(255, 255, 255, .95);
++    --glass-opaque: #fcfafc;
++    --glass-shadow: 0 1px 2px rgba(40, 20, 30, .05), 0 10px 30px rgba(70, 30, 55, .10);
++    --track: rgba(118, 118, 128, .13);
++    --knob: #fff;
++    --popup-ease: cubic-bezier(.215, .61, .355, 1);
++}
++:root.dark {
++    --wallpaper: linear-gradient(180deg, #221a22, #1b1824 55%, #151b24);
++    --popup-ink: #f2f2f7;
++    --popup-ink2: #b3adbb;
++    --popup-ink3: #8c8794;
++    --popup-accent: #d23c62;
++    --popup-error: #ffb4ab;
++    --glass: rgba(48, 44, 54, .66);
++    --glass-hover: rgba(62, 58, 70, .85);
++    --glass-rim: rgba(255, 255, 255, .10);
++    --glass-opaque: #302c36;
++    --glass-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px rgba(0, 0, 0, .45);
++    --track: rgba(118, 118, 128, .24);
++    --knob: #5a5662;
++}
++body {
++    background: var(--wallpaper);
++    color: var(--popup-ink);
++    font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
++}
+ main {
+-    align-self: flex-start;
+-    display: flex;
+-    flex-direction: column;
++    box-sizing: border-box;
++    display: grid;
++    gap: 12px;
++    grid-template-columns: minmax(0, 1fr);
++    inline-size: 24em;
++    padding: 14px;
++}
++:root.mobile main {
++    max-inline-size: 100vw;
++}
++.glass {
++    background-color: var(--glass-opaque);
++    border-radius: 14px;
++    box-shadow: inset 0 0 0 1px var(--glass-rim), var(--glass-shadow);
++}
++@supports (backdrop-filter: blur(1px)) {
++    .glass {
++        background-color: var(--glass);
++        backdrop-filter: blur(18px) saturate(160%);
++    }
+ }
+-body.busy main {
+-    pointer-events: none;
++main button {
++    border: 0;
++    color: var(--popup-ink);
++    fill: currentColor;
++    font: inherit;
++}
++main button:not(:disabled):is(:hover, :active) {
++    background-color: var(--glass-hover);
++    cursor: pointer;
+ }
+-:root.portrait main {
+-    align-self: inherit;
++main button:focus-visible,
++#filteringModes:focus-visible {
++    outline: 2px solid currentColor;
++    outline-offset: 3px;
+ }
+-aside {
+-    background-color: var(--surface-1);
+-    bottom: 0;
+-    display: none;
+-    left: 0;
+-    opacity: 0;
+-    overflow: hidden;
+-    position: absolute;
+-    right: 0;
+-    top: 0;
+-    z-index: 1000;
+-}
+-aside .fa-icon {
+-    animation: spin 1s steps(8) infinite;
+-    fill: var(--surface-3);
+-    font-size: 4em;
+-    margin: 2em;
+-}
+-body.busy aside {
+-    animation: busy 0s step-start 1s;
+-    animation-fill-mode: forwards;
+-    display: block;
+-}
+-
+-body.nodata .needData {
+-    visibility: hidden;
+-}
+-
+-#hostname {
++.popup-header {
+     align-items: center;
+-    background-color: var(--popup-toolbar-surface);
+     display: flex;
+-    justify-content: center;
+-    min-height: calc(var(--font-size) * 3);
+-    padding: 0 var(--popup-gap-extra-thin);
+-    text-align: center;
+-    word-break: break-all;
++    gap: 10px;
++    min-block-size: 40px;
+ }
+-#hostname > span {
+-    word-break: break-all;
++.popup-header > img {
++    flex: none;
+ }
+-#hostname > span + span {
++#hostname {
++    flex: 1;
++    font-size: 1.2em;
+     font-weight: 600;
++    line-height: 1.2;
++    min-inline-size: 0;
++    overflow: hidden;
++    text-overflow: ellipsis;
++    white-space: nowrap;
++}
++#hostname[data-truncated] {
++    direction: rtl;
++}
++body.loading #hostname {
++    background-color: var(--track);
++    border-radius: 6px;
++    block-size: .9em;
++}
++body[data-mode="0"] .popup-header > img,
++body[data-mode="0"] .strength-knob img {
++    filter: grayscale(1);
++    opacity: .45;
++}
++main .header-action {
++    border-radius: 50%;
++    color: var(--popup-ink2);
++    flex: none;
++    inline-size: 34px;
++    min-block-size: 34px;
++    padding: 0;
++}
++.header-action .fa-icon {
++    font-size: 18px;
++}
++.strength-card {
++    display: grid;
++    gap: 6px;
++    padding: 12px;
++}
++.strength-heading {
++    align-items: baseline;
++    display: flex;
++    gap: 6px;
++    justify-content: space-between;
+ }
+-
+-body[data-forbid~="filteringMode"] .filteringModeSlider {
+-    pointer-events: none;
+-}
+-body[data-forbid~="zapper"] #gotoZapper,
+-body[data-forbid~="picker"] #gotoPicker,
+-body[data-forbid~="picker"] #gotoUnpicker,
+-body[data-forbid~="report"] #gotoReport,
+-body[data-forbid~="zapper"][data-forbid~="picker"][data-forbid~="report"] .localTools {
+-    display: none;
+-}
+-body[data-forbid~="dashboard"] .globalTools {
+-    display: none;
+-}
+-
+-.filteringModeSlider[data-level="0"] ~ .localTools > *:is(#gotoPicker,#gotoUnpicker) {
+-    display: none;
++#filteringModeLabel {
++    color: var(--popup-ink2);
++    font-size: 12px;
++    font-weight: 500;
+ }
+-
+-#filteringModeText {
+-    color: var(--ink-3);
+-    margin-bottom: var(--popup-gap-thin);
+-    text-align: center;
+-    text-transform: lowercase;
++#modeName {
++    color: var(--popup-accent);
++    font-weight: 600;
++    text-align: end;
+ }
+-#filteringModeText > span {
+-    color: var(--accent-surface-1);
++#filteringModes {
++    block-size: 44px;
++    border-radius: 8px;
++    cursor: pointer;
++    margin-block-start: 4px;
++    touch-action: none;
++    user-select: none;
++}
++.strength-track {
++    block-size: 100%;
++    margin-inline: 8px;
++    position: relative;
++}
++.strength-rail,
++.strength-fill {
++    block-size: 6px;
++    border-radius: 3px;
++    inset-block-start: 19px;
++    inset-inline-start: 0;
++    position: absolute;
+ }
+-#filteringModeText > span:nth-of-type(2) {
+-    display: none;
++.strength-rail {
++    background: var(--track);
++    inline-size: 100%;
++}
++.strength-fill {
++    background: var(--popup-accent);
++    inline-size: var(--strength-position, 0%);
++}
++#filteringModes.animating .strength-fill {
++    transition: inline-size 320ms var(--popup-ease);
++}
++.strength-stop {
++    block-size: 24px;
++    border-radius: 50%;
++    font-size: 0;
++    inline-size: 24px;
++    inset-block-start: 10px;
++    inset-inline-start: var(--stop-position, 0%);
++    margin-inline-start: -12px;
++    position: absolute;
+ }
+-#filteringModeText > span:nth-of-type(2):not(:empty) {
+-    display: inline;
++.strength-stop[data-level="1"] { --stop-position: 33.3333%; }
++.strength-stop[data-level="2"] { --stop-position: 66.6667%; }
++.strength-stop[data-level="3"] { --stop-position: 100%; }
++.strength-stop::after {
++    background-color: var(--popup-ink3);
++    border-radius: 50%;
++    content: "";
++    inset: 9px;
++    position: absolute;
+ }
+-#filteringModeText > span:nth-of-type(2):not(:empty)::before {
+-    content: '\2002\2192\2002';
++.strength-knob {
++    background: var(--knob);
++    block-size: 32px;
++    border-radius: 50%;
++    box-shadow: 0 1px 2px rgba(0, 0, 0, .12), 0 4px 12px rgba(0, 0, 0, .18);
++    display: grid;
++    inline-size: 32px;
++    inset-block-start: 6px;
++    inset-inline-start: var(--strength-position, 0%);
++    margin-inline-start: -16px;
++    place-items: center;
++    position: absolute;
+ }
+-[dir="rtl"] #filteringModeText > span:nth-of-type(2):not(:empty)::before {
+-    content: '\2002\2190\2002';
++#filteringModes.animating .strength-knob {
++    transition: inset-inline-start 320ms var(--popup-ease);
++}
++.strength-labels {
++    color: var(--popup-ink2);
++    display: grid;
++    font-size: 12px;
++    gap: 3px;
++    grid-template-columns: repeat(4, minmax(0, 1fr));
++    line-height: 1.25;
++    min-block-size: 2.5em;
++    text-align: center;
++    user-select: none;
+ }
+-
+-.filteringModeSlider {
+-    align-self: center;
+-    margin: var(--popup-gap) 0;
++.strength-labels > span {
++    cursor: pointer;
++    overflow-wrap: anywhere;
+ }
+-
+-body.needReload #refresh {
+-    visibility: visible;
++.strength-labels > span::first-letter {
++    text-transform: uppercase;
+ }
+-
+-.toolMenu {
+-    border-top: 1px solid var(--surface-2);
+-    display: flex;
+-    flex-direction: column;
+-    margin: 0.5em 0;
+-    padding-top: 0.5em;
++.strength-labels > .selected {
++    color: var(--popup-ink);
++    font-weight: 600;
+ }
+-:root:not(.isHTTP) .needHTTP {
+-    display: none;
++#filteringModes.dragging {
++    cursor: grabbing;
+ }
+-.toolMenu > label {
+-    font-size: 90%;
+-    color: var(--ink-2);
+-    line-height: calc(var(--font-size) * 1.8);
+-    margin-inline-start: 0.5em;
++#filteringModes.dragging :is(.strength-fill, .strength-knob) {
++    transition: none;
+ }
+-.toolMenu > .tool {
+-    cursor: pointer;
+-    display: flex;
+-    padding: 0.5em 0.5em 0.5em 0;
+-    unicode-bidi: embed;
++#filteringModes[aria-disabled="true"],
++#filteringModes[aria-disabled="true"] + .strength-labels {
++    cursor: default;
++    opacity: .5;
++    pointer-events: none;
+ }
+-.toolMenu > .tool:hover {
+-    color: var(--ink-1);
+-      fill: var(--ink-1);
++#filteringModes[aria-busy="true"],
++#filteringModes[aria-busy="true"] + .strength-labels > span {
++    cursor: progress;
+ }
+-.toolMenu > .tool:not(.enabled) {
++#filteringModes[aria-busy="true"] .strength-knob img {
+     display: none;
+ }
+-.toolMenu > .tool .fa-icon {
+-    font-size: 1.4em;
+-    min-width: 1.4em;
+-}
+-.toolMenu > .tool [data-i18n] {
+-    flex-grow: 1;
+-}
+-
+-.toolRibbon {
+-    background-color: var(--popup-toolbar-surface);
+-    display: flex;
+-    flex-wrap: nowrap;
+-    justify-content: space-between;
++#filteringModes[aria-busy="true"] .strength-knob::after {
++    animation: mode-spinner 800ms linear infinite;
++    border: 2px solid var(--popup-accent);
++    border-inline-end-color: transparent;
++    border-radius: 50%;
++    box-sizing: border-box;
++    content: "";
++    block-size: 14px;
++    inline-size: 14px;
++}
++@keyframes mode-spinner {
++    to { transform: rotate(1turn); }
++}
++#modeDescription {
++    color: var(--popup-ink2);
++    font-size: 12.5px;
++    line-height: 1.4;
+     margin: 0;
+-    white-space: normal;
+-}
+-.toolRibbon .tool {
+-    cursor: pointer;
+-    display: flex;
+-    flex-direction: column;
+-    min-width: 32px;
+-    padding: var(--default-gap-small);
+-    unicode-bidi: embed;
+-    visibility: hidden;
+-}
+-.toolRibbon .tool:hover {
+-    color: var(--ink-1);
+-        fill: var(--ink-1);
+-}
+-.toolRibbon .tool.enabled {
+-    visibility: visible;
++    min-block-size: 2.8em;
++}
++#modeDescription.error {
++    color: var(--popup-error);
++}
++.tool-grid {
++    display: grid;
++    gap: 8px;
++    grid-template-columns: repeat(2, minmax(0, 1fr));
++}
++main .tool-tile {
++    align-content: start;
++    align-items: start;
++    display: grid;
++    font-size: 13px;
++    gap: 4px;
++    justify-content: stretch;
++    justify-items: start;
++    line-height: 1.25;
++    min-block-size: 66px;
++    overflow-wrap: anywhere;
++    padding: 10px 12px;
++    text-align: start;
++}
++main .tool-tile:disabled {
++    background-color: var(--glass-opaque);
++    color: var(--popup-ink);
++    filter: none;
++    opacity: .38;
++}
++@supports (backdrop-filter: blur(1px)) {
++    main .tool-tile:disabled {
++        background-color: var(--glass);
++    }
+ }
+-.toolRibbon .tool.fa-icon {
+-    font-size: 1.4em;
++.tool-tile .fa-icon {
++    color: var(--popup-ink2);
++    fill: currentColor;
++    font-size: 18px;
+ }
+-:root.mobile .toolRibbon .tool.fa-icon {
+-    font-size: 1.6em;
++#customFiltersHint {
++    color: var(--popup-ink3);
++    font-size: 11.5px;
+ }
+-.toolRibbon .tool .caption {
+-    font: 10px/12px sans-serif;
+-    margin-top: 6px;
+-    text-align: center;
++.tool-grid > :nth-child(1 of :not([hidden])):nth-last-child(1 of :not([hidden])) {
++    grid-column: 1 / -1;
+ }
+-:root:not(.mobile) .toolRibbon .caption {
++.website-note {
++    align-items: center;
++    color: var(--popup-ink2);
++    display: flex;
++    fill: currentColor;
++    font-size: 12.5px;
++    gap: 8px;
++    padding: 10px 12px;
++}
++:root:not(.isHTTP) .needHTTP,
++:root.isHTTP .website-note,
++body.loading .website-note,
++body[data-forbid~="dashboard"] #gotoDashboard,
++#gotoMatchedRules:disabled,
++.tool-grid > [hidden],
++.tool-grid:not(:has(> :not([hidden]))) {
+     display: none;
+ }
+-
+-/* horizontally-constrained viewport */
+-:root.portrait body {
+-    overflow-y: auto;
+-    width: 100%;
+-}
+-:root.portrait main {
+-    max-width: unset;
++@media (prefers-reduced-motion: reduce) {
++    #filteringModes.animating :is(.strength-fill, .strength-knob) {
++        transition: none;
++    }
++    #filteringModes[aria-busy="true"] .strength-knob::after {
++        animation: none;
++    }
+ }
+-/* mouse-driven devices */
+-:root.desktop {
+-    display: flex;
++@media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active) {
++    .glass {
++        background: var(--glass-opaque);
++        backdrop-filter: none;
++        box-shadow: none;
++        outline: 1px solid currentColor;
++    }
++    main .tool-tile:disabled {
++        background-color: var(--glass-opaque);
++    }
+ }
+-:root.desktop .tool:hover {
+-    background-color: var(--popup-toolbar-surface-hover);
++@media (forced-colors: active) {
++    .strength-rail,
++    .strength-stop::after {
++        background-color: GrayText;
++        forced-color-adjust: none;
++    }
++    .strength-fill {
++        background-color: Highlight;
++        forced-color-adjust: none;
++    }
++    .strength-knob {
++        outline: 2px solid currentColor;
++    }
++    .strength-labels > .selected {
++        text-decoration: underline;
++    }
+ }
+diff --git a/platform/mv3/extension/js/popup.js b/platform/mv3/extension/js/popup.js
+index f3feb7774..ebfde96f7 100644
+--- a/platform/mv3/extension/js/popup.js
++++ b/platform/mv3/extension/js/popup.js
+@@ -36,183 +36,176 @@ function renderAdminRules() {
+     const { disabledFeatures: forbid = [] } = popupPanelData;
+     if ( forbid.length === 0 ) { return; }
+     dom.body.dataset.forbid = forbid.join(' ');
++    qs$('#gotoZapper').hidden = forbid.includes('zapper');
++    qs$('#gotoPicker').hidden = qs$('#gotoUnpicker').hidden = forbid.includes('picker');
++    qs$('#gotoReport').hidden = forbid.includes('report');
+ }
+ 
+ /******************************************************************************/
+ 
+-const BLOCKING_MODE_MAX = 3;
++const modeControls = qs$('#filteringModes');
++const modeDescription = qs$('#modeDescription');
++const modeTrack = qs$('.strength-track');
++const modeLabels = qs$('.strength-labels');
++const lastMode = 3;
+ 
+-async function setFilteringMode(level, commit = false) {
+-    const modeSlider = qs$('.filteringModeSlider');
+-    modeSlider.dataset.level = level;
+-    if ( qs$('.filteringModeSlider.moving') === null ) {
+-        dom.text(
+-            '#filteringModeText > span:nth-of-type(1)',
+-            i18n$(`filteringMode${level}Name`)
+-        );
++function moveKnob(level) {
++    modeControls.style.setProperty('--strength-position', `${level / lastMode * 100}%`);
++}
++
++function renderFilteringMode(level) {
++    popupPanelData.level = level;
++    dom.body.dataset.mode = level;
++    moveKnob(level);
++
++    const name = i18n$(`filteringMode${level}Name`);
++    const locale = i18n$('@@ui_locale').replaceAll('_', '-');
++    const title = name.charAt(0).toLocaleUpperCase(locale || undefined) + name.slice(1);
++    modeControls.setAttribute('aria-valuenow', level);
++    modeControls.setAttribute('aria-valuetext', title);
++    dom.text('#modeName', title);
++    modeDescription.classList.remove('error');
++    modeDescription.textContent = i18n$(`popupMode${level}Description`);
++    for ( const label of modeLabels.children ) {
++        label.classList.toggle('selected', Number(label.dataset.level) === level);
+     }
+-    if ( commit !== true ) { return; }
+-    dom.cl.add(dom.body, 'busy');
+-    await commitFilteringMode();
+-    dom.cl.remove(dom.body, 'busy');
++    qs$('#gotoPicker').disabled = level === 0;
++    qs$('#gotoUnpicker').disabled = level === 0 || !popupPanelData.hasCustomFilters;
++    qs$('#customFiltersHint').hidden = Boolean(popupPanelData.hasCustomFilters);
++}
++
++function canChangeMode() {
++    return modeControls.hasAttribute('aria-disabled') === false &&
++        modeControls.getAttribute('aria-busy') !== 'true';
+ }
+ 
+-async function commitFilteringMode() {
+-    if ( tabURL.hostname === '' ) { return; }
++async function commitFilteringMode(afterLevel) {
++    if ( canChangeMode() === false ) { return; }
+     const targetHostname = tabURL.hostname;
+-    const modeSlider = qs$('.filteringModeSlider');
+-    const afterLevel = parseInt(modeSlider.dataset.level, 10);
+-    const beforeLevel = parseInt(modeSlider.dataset.levelBefore, 10);
+-    if ( afterLevel > 1 ) {
+-        if ( beforeLevel <= 1 ) {
+-            sendMessage({
+-                what: 'setPendingFilteringMode',
+-                tabId: currentTab.id,
+-                url: tabURL.href,
+-                hostname: targetHostname,
+-                beforeLevel,
+-                afterLevel,
+-            });
+-        }
+-        let granted = false;
+-        try {
+-            granted = await browser.permissions.request({
++    const beforeLevel = popupPanelData.level;
++    modeControls.classList.add('animating');
++    if ( afterLevel === beforeLevel ) {
++        moveKnob(beforeLevel);
++        return;
++    }
++
++    moveKnob(afterLevel);
++    modeControls.setAttribute('aria-busy', 'true');
++    dom.text('#modeName', i18n$('popupModeApplying'));
++    modeDescription.classList.remove('error');
++    modeDescription.textContent = i18n$(`popupMode${beforeLevel}Description`);
++    let actualLevel = beforeLevel;
++    let failed = true;
++    try {
++        if ( afterLevel > 1 ) {
++            if ( beforeLevel <= 1 ) {
++                sendMessage({
++                    what: 'setPendingFilteringMode',
++                    tabId: currentTab.id,
++                    url: tabURL.href,
++                    hostname: targetHostname,
++                    beforeLevel,
++                    afterLevel,
++                });
++            }
++            const granted = await browser.permissions.request({
+                 origins: [ `*://*.${targetHostname}/*` ],
+             });
+-        } catch {
+-        }
+-        if ( granted !== true ) {
+-            setFilteringMode(beforeLevel);
+-            return;
++            if ( granted !== true ) { return; }
+         }
+-    }
+-    dom.text(
+-        '#filteringModeText > span:nth-of-type(1)',
+-        i18n$(`filteringMode${afterLevel}Name`)
+-    );
+-    const actualLevel = await sendMessage({
+-        what: 'setFilteringMode',
+-        hostname: targetHostname,
+-        level: afterLevel,
+-    });
+-    if ( actualLevel !== afterLevel ) {
+-        setFilteringMode(actualLevel);
+-    }
+-    if ( actualLevel !== beforeLevel && popupPanelData.autoReload ) {
+-        const justReload = tabURL.href === currentTab.url;
+-        self.setTimeout(( ) => {
+-            if ( justReload ) {
+-                browser.tabs.reload(currentTab.id);
+-            } else {
+-                browser.tabs.update(currentTab.id, { url: tabURL.href });
+-            }
+-        }, 437);
+-    }
+-}
+ 
+-{
+-    let mx0 = 0;
+-    let mx1 = 0;
+-    let l0 = 0;
+-    let lMax = 0;
+-    let timer;
+-
+-    const move = ( ) => {
+-        timer = undefined;
+-        const l1 = Math.min(Math.max(l0 + mx1 - mx0, 0), lMax);
+-        let level = Math.floor(l1 * BLOCKING_MODE_MAX / lMax);
+-        if ( qs$('body[dir="rtl"]') !== null ) {
+-            level = 3 - level;
++        const response = await sendMessage({
++            what: 'setFilteringMode',
++            hostname: targetHostname,
++            level: afterLevel,
++        });
++        if ( Number.isInteger(response) === false || response < 0 || response > lastMode ) { return; }
++        actualLevel = response;
++        failed = actualLevel !== afterLevel;
++        if ( actualLevel !== beforeLevel && popupPanelData.autoReload ) {
++            const justReload = tabURL.href === currentTab.url;
++            self.setTimeout(( ) => {
++                if ( justReload ) {
++                    browser.tabs.reload(currentTab.id);
++                } else {
++                    browser.tabs.update(currentTab.id, { url: tabURL.href });
++                }
++            }, 437);
+         }
+-        const modeSlider = qs$('.filteringModeSlider');
+-        if ( `${level}` === modeSlider.dataset.level ) { return; }
+-        dom.text(
+-            '#filteringModeText > span:nth-of-type(2)',
+-            i18n$(`filteringMode${level}Name`)
+-        );
+-        setFilteringMode(level);
+-    };
+-
+-    const moveAsync = ev => {
+-        if ( timer !== undefined ) { return; }
+-        mx1 = ev.pageX;
+-        timer = self.requestAnimationFrame(move);
+-    };
+-
+-    const stop = ev => {
+-        if ( ev.button !== 0 ) { return; }
+-        const modeSlider = qs$('.filteringModeSlider');
+-        if ( dom.cl.has(modeSlider, 'moving') === false ) { return; }
+-        dom.cl.remove(modeSlider, 'moving');
+-        self.removeEventListener('mousemove', moveAsync, { capture: true });
+-        self.removeEventListener('mouseup', stop, { capture: true });
+-        dom.text('#filteringModeText > span:nth-of-type(2)', '');
+-        commitFilteringMode();
+-        ev.stopPropagation();
+-        ev.preventDefault();
+-        if ( timer !== undefined ) {
+-            self.cancelAnimationFrame(timer);
+-            timer = undefined;
++    } catch {
++    } finally {
++        renderFilteringMode(actualLevel);
++        if ( failed ) {
++            modeDescription.classList.add('error');
++            modeDescription.textContent = i18n$('popupFilteringModeChangeError');
+         }
+-    };
+-
+-    const startSliding = ev => {
+-        if ( ev.button !== 0 ) { return; }
+-        const modeButton = qs$('.filteringModeButton');
+-        if ( ev.currentTarget !== modeButton ) { return; }
+-        const modeSlider = qs$('.filteringModeSlider');
+-        if ( dom.cl.has(modeSlider, 'moving') ) { return; }
+-        modeSlider.dataset.levelBefore = modeSlider.dataset.level;
+-        mx0 = ev.pageX;
+-        const buttonRect = modeButton.getBoundingClientRect();
+-        l0 = buttonRect.left + buttonRect.width / 2;
+-        const sliderRect = modeSlider.getBoundingClientRect();
+-        lMax = sliderRect.width - buttonRect.width ;
+-        dom.cl.add(modeSlider, 'moving');
+-        self.addEventListener('mousemove', moveAsync, { capture: true });
+-        self.addEventListener('mouseup', stop, { capture: true });
+-        ev.stopPropagation();
+-        ev.preventDefault();
+-    };
+-
+-    dom.on('.filteringModeButton', 'mousedown', startSliding);
++        modeControls.removeAttribute('aria-busy');
++    }
+ }
+ 
+-dom.on(
+-    '.filteringModeSlider',
+-    'click',
+-    '.filteringModeSlider span[data-level]',
+-    ev => {
+-        const modeSlider = qs$('.filteringModeSlider');
+-        modeSlider.dataset.levelBefore = modeSlider.dataset.level;
+-        const span = ev.target;
+-        const level = parseInt(span.dataset.level, 10);
+-        setFilteringMode(level, true);
++let draggingPointer;
++
++dom.on('.strength-card', 'click', '[data-level]', ev => {
++    if ( draggingPointer !== undefined ) { return; }
++    // Pointer release already handles track clicks, including the stop targets.
++    if ( modeControls.contains(ev.target) && ev.detail !== 0 ) { return; }
++    commitFilteringMode(Number(ev.target.dataset.level));
++});
++
++dom.on(modeControls, 'keydown', ev => {
++    const rtl = dom.body.dir === 'rtl';
++    const current = popupPanelData.level;
++    let next;
++    switch ( ev.key ) {
++    case 'ArrowDown': next = current - 1; break;
++    case 'ArrowUp': next = current + 1; break;
++    case 'ArrowLeft': next = current + (rtl ? 1 : -1); break;
++    case 'ArrowRight': next = current + (rtl ? -1 : 1); break;
++    case 'Home': next = 0; break;
++    case 'End': next = lastMode; break;
++    default: return;
+     }
+-);
+-
+-if ( dom.cl.has(dom.html, 'mobile') === false ) {
+-    dom.on('.filteringModeSlider',
+-        'mouseenter',
+-        '.filteringModeSlider span[data-level]',
+-        ev => {
+-            const span = ev.target;
+-            const level = parseInt(span.dataset.level, 10);
+-            dom.text('#filteringModeText > span:nth-of-type(2)',
+-                i18n$(`filteringMode${level}Name`)
+-            );
+-        }
+-    );
++    ev.preventDefault();
++    if ( draggingPointer !== undefined ) { return; }
++    commitFilteringMode(Math.max(0, Math.min(lastMode, next)));
++});
+ 
+-    dom.on('.filteringModeSlider',
+-        'mouseleave',
+-        '.filteringModeSlider span[data-level]',
+-        ( ) => {
+-            dom.text('#filteringModeText > span:nth-of-type(2)', '');
+-        }
+-    );
++function levelAtPointer(ev) {
++    const { left, right, width } = modeTrack.getBoundingClientRect();
++    const distance = dom.body.dir === 'rtl' ? right - ev.clientX : ev.clientX - left;
++    return Math.max(0, Math.min(1, distance / width)) * lastMode;
++}
++
++dom.on(modeControls, 'pointerdown', ev => {
++    if ( ev.button !== 0 || ev.isPrimary === false ) { return; }
++    if ( draggingPointer !== undefined || canChangeMode() === false ) { return; }
++    modeControls.focus();
++    modeControls.setPointerCapture(ev.pointerId);
++    draggingPointer = ev.pointerId;
++    modeControls.classList.add('dragging');
++    moveKnob(levelAtPointer(ev));
++});
++
++dom.on(modeControls, 'pointermove', ev => {
++    if ( ev.pointerId !== draggingPointer ) { return; }
++    moveKnob(levelAtPointer(ev));
++});
++
++function endDrag(ev) {
++    if ( ev.pointerId !== draggingPointer ) { return; }
++    draggingPointer = undefined;
++    modeControls.classList.remove('dragging');
++    if ( ev.type === 'pointerup' ) {
++        commitFilteringMode(Math.round(levelAtPointer(ev)));
++    } else {
++        moveKnob(popupPanelData.level);
++    }
+ }
+ 
++dom.on(modeControls, 'pointerup', endDrag);
++dom.on(modeControls, 'pointercancel', endDrag);
++dom.on(modeControls, 'lostpointercapture', endDrag);
++
+ /******************************************************************************/
+ 
+ dom.on('#gotoMatchedRules', 'click', ev => {
+@@ -327,11 +320,22 @@ async function init() {
+ 
+     renderAdminRules();
+ 
+-    setFilteringMode(popupPanelData.level);
+-
+-    dom.text('#hostname', punycode.toUnicode(tabURL.hostname));
++    renderFilteringMode(popupPanelData.level);
++    if ( popupPanelData.disabledFeatures?.includes('filteringMode') !== true ) {
++        modeControls.removeAttribute('aria-disabled');
++    }
+ 
+-    dom.cl.toggle('#gotoMatchedRules', 'enabled',
++    const hostname = punycode.toUnicode(tabURL.hostname);
++    const hostnameNode = qs$('#hostname');
++    hostnameNode.title = hostname;
++    const characters = Array.from(hostname);
++    const truncated = characters.length > 30;
++    hostnameNode.toggleAttribute('data-truncated', truncated);
++    hostnameNode.firstElementChild.textContent = truncated
++        ? `\u2026${characters.slice(-29).join('')}`
++        : hostname;
++
++    qs$('#gotoMatchedRules').disabled = !(
+         popupPanelData.isSideloaded === true &&
+         popupPanelData.developerMode &&
+         typeof currentTab.id === 'number' &&
+@@ -341,22 +345,18 @@ async function init() {
+     const isHTTP = url.protocol === 'http:' || url.protocol === 'https:';
+     dom.cl.toggle(dom.root, 'isHTTP', isHTTP);
+ 
+-    dom.cl.toggle('#gotoUnpicker', 'enabled', popupPanelData.hasCustomFilters);
+-
+     return true;
+ }
+ 
+ async function tryInit() {
+     try {
+-        const status = await init();
+-        if ( status === false ) {
+-            dom.cl.add(dom.body, 'nodata');
+-            dom.text('#hostname', i18n$('popupNoWebsite'));
+-        }
++        if ( await init() ) { return; }
+     } catch {
+     } finally {
+-        dom.cl.remove(dom.body, 'loading', 'busy');
++        dom.cl.remove(dom.body, 'loading');
+     }
++    dom.text('#hostname > bdi', i18n$('popupNoWebsite'));
++    modeControls.setAttribute('aria-valuetext', i18n$('popupNoWebsite'));
+ }
+ 
+ tryInit();
+diff --git a/platform/mv3/extension/popup.html b/platform/mv3/extension/popup.html
+index f71a57f42..112dea6db 100644
+--- a/platform/mv3/extension/popup.html
++++ b/platform/mv3/extension/popup.html
+@@ -8,54 +8,70 @@
+ <link rel="stylesheet" href="css/default.css">
+ <link rel="stylesheet" href="css/common.css">
+ <link rel="stylesheet" href="css/fa-icons.css">
+-<link rel="stylesheet" href="css/filtering-mode.css">
+ <link rel="stylesheet" href="css/popup.css">
+ <title data-i18n="extName"></title>
+ </head>
+ 
+-<body class="loading busy">
++<body class="loading">
+ 
+ <main>
+-    <div id="hostname"><span></span>&shy;<span></span></div>
+-    <!-- -------- -->
+-    <div class="filteringModeSlider needData">
+-        <div class="filteringModeButton"><div></div></div>
+-        <span data-level="0" aria-label="filteringMode0Name"></span>
+-        <span data-level="1" aria-label="filteringMode1Name"></span>
+-        <span data-level="2" aria-label="filteringMode2Name"></span>
+-        <span data-level="3" aria-label="filteringMode3Name"></span>
+-    </div>
+-    <!-- -------- -->
+-    <div id="filteringModeText" class="needData"><label data-i18n="popupFilteringModeLabel">_</label><br><span>_</span><span></span></div>
+-    <!-- -------- -->
+-    <div class="toolMenu localTools needHTTP">
+-        <label data-i18n="popupLocalToolsLabel"></label>
+-        <span id="gotoZapper" class="tool enabled" tabindex="0">
+-            <span class="fa-icon">bolt</span>
++    <header class="popup-header">
++        <img src="img/icon_64.png" alt="" width="26" height="26">
++        <strong id="hostname"><bdi></bdi></strong>
++        <button type="button" id="gotoMatchedRules" class="header-action glass" aria-label="popupTipMatchedRules" data-i18n-title="popupTipMatchedRules" disabled>
++            <span class="fa-icon" aria-hidden="true">list-alt</span>
++        </button>
++        <button type="button" id="gotoDashboard" class="header-action glass" aria-label="settingsPageName" data-i18n-title="settingsPageName">
++            <span class="fa-icon" aria-hidden="true">cogs</span>
++        </button>
++    </header>
++    <section class="strength-card glass">
++        <div class="strength-heading">
++            <span id="filteringModeLabel" data-i18n="popupFilteringStrengthLabel"></span>
++            <strong id="modeName"></strong>
++        </div>
++        <div id="filteringModes" role="slider" tabindex="0" aria-labelledby="filteringModeLabel" aria-describedby="modeName" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" aria-disabled="true">
++            <div class="strength-track" aria-hidden="true">
++                <span class="strength-rail"></span><span class="strength-fill"></span>
++                <span class="strength-stop" data-level="0" data-i18n="filteringMode0Name"></span>
++                <span class="strength-stop" data-level="1" data-i18n="filteringMode1Name"></span>
++                <span class="strength-stop" data-level="2" data-i18n="filteringMode2Name"></span>
++                <span class="strength-stop" data-level="3" data-i18n="filteringMode3Name"></span>
++                <span class="strength-knob"><img src="img/icon_64.png" alt="" width="16" height="16"></span>
++            </div>
++        </div>
++        <div class="strength-labels" aria-hidden="true">
++            <span data-level="0" data-i18n="filteringMode0Name"></span>
++            <span data-level="1" data-i18n="filteringMode1Name"></span>
++            <span data-level="2" data-i18n="filteringMode2Name"></span>
++            <span data-level="3" data-i18n="filteringMode3Name"></span>
++        </div>
++        <p id="modeDescription" role="status"></p>
++    </section>
++    <div class="tool-grid needHTTP">
++        <button type="button" id="gotoZapper" class="tool-tile glass">
++            <span class="fa-icon" aria-hidden="true">bolt</span>
+             <span data-i18n="zapperTipEnter">_</span>
+-        </span>
+-        <span id="gotoPicker" class="tool enabled" tabindex="0">
+-            <span class="fa-icon">eye-slash</span>
++        </button>
++        <button type="button" id="gotoPicker" class="tool-tile glass">
++            <span class="fa-icon" aria-hidden="true">eye-slash</span>
+             <span data-i18n="pickerTipEnter">_</span>
+-        </span>
+-        <span id="gotoUnpicker" class="tool" tabindex="0">
+-            <span class="fa-icon">eye-open</span>
++        </button>
++        <button type="button" id="gotoUnpicker" class="tool-tile glass" disabled>
++            <span class="fa-icon" aria-hidden="true">eye-open</span>
+             <span data-i18n="unpickerTipEnter">_</span>
+-        </span>
+-        <span id="gotoReport" class="tool enabled" tabindex="0">
+-            <span class="fa-icon">comment-alt</span>
++            <small id="customFiltersHint" data-i18n="popupNoCustomFilters" hidden></small>
++        </button>
++        <button type="button" id="gotoReport" class="tool-tile glass">
++            <span class="fa-icon" aria-hidden="true">comment-alt</span>
+             <span data-i18n="popupTipReport">_</span>
+-        </span>
++        </button>
+     </div>
+-    <!-- -------- -->
+-    <div class="toolRibbon globalTools">
+-        <span id="gotoMatchedRules" class="fa-icon tool" tabindex="0" title="Show matched rules">list-alt<span class="caption">Show matched rules</span></span>
+-        <span id="gotoDashboard" class="fa-icon tool enabled" tabindex="0" data-i18n-title="popupTipDashboard">cogs<span class="caption" data-i18n="popupTipDashboard"></span></span>
++    <div class="website-note glass">
++        <span class="fa-icon" aria-hidden="true">info-circle</span>
++        <span data-i18n="popupToolsNeedWebsite"></span>
+     </div>
+ </main>
+-<aside>
+-    <span class="fa-icon">spinner</span>
+-</aside>
+ 
+ <script src="js/theme.js" type="module"></script>
+ <script src="js/fa-icons.js" type="module"></script>
