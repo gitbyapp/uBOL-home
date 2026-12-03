@@ -1,5 +1,5 @@
 diff --git a/platform/mv3/extension/_locales/en/messages.json b/platform/mv3/extension/_locales/en/messages.json
-index 4dc16b040..a2cf93ac6 100644
+index 4dc16b040..352faaa6c 100644
 --- a/platform/mv3/extension/_locales/en/messages.json
 +++ b/platform/mv3/extension/_locales/en/messages.json
 @@ -39,6 +39,33 @@
@@ -16,13 +16,13 @@ index 4dc16b040..a2cf93ac6 100644
 +    "message": "Nothing is blocked on this site."
 +  },
 +  "popupMode1Description": {
-+    "message": "Blocks ads and trackers by network request. Needs no access to page content."
++    "message": "Blocks unwanted network requests without access to page content."
 +  },
 +  "popupMode2Description": {
-+    "message": "Also hides leftover ad space and fixes pages, using rules for this site. Recommended."
++    "message": "Uses site-specific filters to hide unwanted page elements and counter measures that interfere with content blocking."
 +  },
 +  "popupMode3Description": {
-+    "message": "Adds generic hiding rules on top. Most thorough, can slow heavy pages."
++    "message": "Also uses generic cosmetic filters across all sites to hide more unwanted elements and placeholders. Can use more CPU and memory."
 +  },
 +  "popupNoCustomFilters": {
 +    "message": "None yet"
@@ -48,10 +48,10 @@ index 4dc16b040..a2cf93ac6 100644
      "message": "Report an issue",
      "description": "Tooltip used for the 'chat' icon in the panel"
 diff --git a/platform/mv3/extension/css/popup.css b/platform/mv3/extension/css/popup.css
-index 4ba07d912..4f9571703 100644
+index 4ba07d912..0e35b3764 100644
 --- a/platform/mv3/extension/css/popup.css
 +++ b/platform/mv3/extension/css/popup.css
-@@ -1,236 +1,357 @@
+@@ -1,236 +1,371 @@
 -@keyframes spin {
 -    0% { transform: rotate(0deg); }
 -    100% { transform: rotate(360deg); }
@@ -92,6 +92,10 @@ index 4ba07d912..4f9571703 100644
 -    outline: 0;
 -}
 -
+-main {
+-    align-self: flex-start;
+-    display: flex;
+-    flex-direction: column;
 +    --wallpaper: linear-gradient(180deg, #f7eef3, #efeaf6 55%, #e9f0f8);
 +    --popup-ink: #1c1c1e;
 +    --popup-ink2: #5d5966;
@@ -126,11 +130,10 @@ index 4ba07d912..4f9571703 100644
 +    background: var(--wallpaper);
 +    color: var(--popup-ink);
 +    font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI Variable", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-+}
- main {
--    align-self: flex-start;
--    display: flex;
--    flex-direction: column;
+ }
+-body.busy main {
+-    pointer-events: none;
++main {
 +    box-sizing: border-box;
 +    display: grid;
 +    gap: 12px;
@@ -152,24 +155,13 @@ index 4ba07d912..4f9571703 100644
 +        backdrop-filter: blur(18px) saturate(160%);
 +    }
  }
--body.busy main {
--    pointer-events: none;
+-:root.portrait main {
+-    align-self: inherit;
 +main button {
 +    border: 0;
 +    color: var(--popup-ink);
 +    fill: currentColor;
 +    font: inherit;
-+}
-+main button:not(:disabled):is(:hover, :active) {
-+    background-color: var(--glass-hover);
-+    cursor: pointer;
- }
--:root.portrait main {
--    align-self: inherit;
-+main button:focus-visible,
-+#filteringModes:focus-visible {
-+    outline: 2px solid currentColor;
-+    outline-offset: 3px;
  }
 -aside {
 -    background-color: var(--surface-1);
@@ -193,11 +185,18 @@ index 4ba07d912..4f9571703 100644
 -    animation: busy 0s step-start 1s;
 -    animation-fill-mode: forwards;
 -    display: block;
--}
++main button:not(:disabled):is(:hover, :active) {
++    background-color: var(--glass-hover);
++    cursor: pointer;
+ }
 -
 -body.nodata .needData {
 -    visibility: hidden;
--}
++main button:focus-visible,
++#filteringModes:focus-visible {
++    outline: 2px solid currentColor;
++    outline-offset: 3px;
+ }
 -
 -#hostname {
 +.popup-header {
@@ -209,24 +208,44 @@ index 4ba07d912..4f9571703 100644
 -    padding: 0 var(--popup-gap-extra-thin);
 -    text-align: center;
 -    word-break: break-all;
+-}
+-#hostname > span {
+-    word-break: break-all;
 +    gap: 10px;
 +    min-block-size: 40px;
  }
--#hostname > span {
--    word-break: break-all;
+-#hostname > span + span {
+-    font-weight: 600;
 +.popup-header > img {
 +    flex: none;
  }
--#hostname > span + span {
-+#popupName {
+-
+-body[data-forbid~="filteringMode"] .filteringModeSlider {
+-    pointer-events: none;
++.popup-identity {
 +    flex: 1;
-+    font-size: 1.2em;
-     font-weight: 600;
-+    line-height: 1.2;
 +    min-inline-size: 0;
-+    overflow: hidden;
-+    text-overflow: ellipsis;
-+    white-space: nowrap;
++    overflow-wrap: anywhere;
+ }
+-body[data-forbid~="zapper"] #gotoZapper,
+-body[data-forbid~="picker"] #gotoPicker,
+-body[data-forbid~="picker"] #gotoUnpicker,
+-body[data-forbid~="report"] #gotoReport,
+-body[data-forbid~="zapper"][data-forbid~="picker"][data-forbid~="report"] .localTools {
+-    display: none;
++#popupName {
++    display: block;
++    font-size: 1.2em;
++    font-weight: 600;
++    line-height: 1.2;
+ }
+-body[data-forbid~="dashboard"] .globalTools {
+-    display: none;
++#popupHostname {
++    color: var(--popup-ink2);
++    display: block;
++    font-size: 12px;
++    margin-block-start: 3px;
 +}
 +body[data-mode="0"] .popup-header > img,
 +body[data-mode="0"] .strength-knob img {
@@ -255,20 +274,6 @@ index 4ba07d912..4f9571703 100644
 +    gap: 6px;
 +    justify-content: space-between;
  }
--
--body[data-forbid~="filteringMode"] .filteringModeSlider {
--    pointer-events: none;
--}
--body[data-forbid~="zapper"] #gotoZapper,
--body[data-forbid~="picker"] #gotoPicker,
--body[data-forbid~="picker"] #gotoUnpicker,
--body[data-forbid~="report"] #gotoReport,
--body[data-forbid~="zapper"][data-forbid~="picker"][data-forbid~="report"] .localTools {
--    display: none;
--}
--body[data-forbid~="dashboard"] .globalTools {
--    display: none;
--}
 -
 -.filteringModeSlider[data-level="0"] ~ .localTools > *:is(#gotoPicker,#gotoUnpicker) {
 -    display: none;
@@ -495,6 +500,13 @@ index 4ba07d912..4f9571703 100644
 +    gap: 8px;
 +    grid-template-columns: repeat(2, minmax(0, 1fr));
 +}
++.tool-grid:has(#gotoZapper[hidden]):has(#gotoReport[hidden]) {
++    grid-template-columns: minmax(0, 1fr);
++}
++#gotoPicker,
++#gotoUnpicker {
++    grid-column: -2;
++}
 +main .tool-tile {
 +    align-content: start;
 +    align-items: start;
@@ -609,7 +621,7 @@ index 4ba07d912..4f9571703 100644
 +    }
  }
 diff --git a/platform/mv3/extension/js/popup.js b/platform/mv3/extension/js/popup.js
-index f3feb7774..44a8e5ec8 100644
+index f3feb7774..19959d1b7 100644
 --- a/platform/mv3/extension/js/popup.js
 +++ b/platform/mv3/extension/js/popup.js
 @@ -36,183 +36,176 @@ function renderAdminRules() {
@@ -665,15 +677,15 @@ index f3feb7774..44a8e5ec8 100644
 +    qs$('#gotoPicker').disabled = level === 0;
 +    qs$('#gotoUnpicker').disabled = level === 0 || !popupPanelData.hasCustomFilters;
 +    qs$('#customFiltersHint').hidden = Boolean(popupPanelData.hasCustomFilters);
++}
++
++function canChangeMode() {
++    return modeControls.hasAttribute('aria-disabled') === false &&
++        modeControls.getAttribute('aria-busy') !== 'true';
  }
  
 -async function commitFilteringMode() {
 -    if ( tabURL.hostname === '' ) { return; }
-+function canChangeMode() {
-+    return modeControls.hasAttribute('aria-disabled') === false &&
-+        modeControls.getAttribute('aria-busy') !== 'true';
-+}
-+
 +async function commitFilteringMode(afterLevel) {
 +    if ( canChangeMode() === false ) { return; }
      const targetHostname = tabURL.hostname;
@@ -724,12 +736,12 @@ index f3feb7774..44a8e5ec8 100644
                  origins: [ `*://*.${targetHostname}/*` ],
              });
 -        } catch {
-+            if ( granted !== true ) { return; }
-         }
+-        }
 -        if ( granted !== true ) {
 -            setFilteringMode(beforeLevel);
 -            return;
--        }
++            if ( granted !== true ) { return; }
+         }
 -    }
 -    dom.text(
 -        '#filteringModeText > span:nth-of-type(1)',
@@ -910,8 +922,8 @@ index f3feb7774..44a8e5ec8 100644
 +    const { left, right, width } = modeTrack.getBoundingClientRect();
 +    const distance = dom.body.dir === 'rtl' ? right - ev.clientX : ev.clientX - left;
 +    return Math.max(0, Math.min(1, distance / width)) * lastMode;
-+}
-+
+ }
+ 
 +dom.on(modeControls, 'pointerdown', ev => {
 +    if ( ev.button !== 0 || ev.isPrimary === false ) { return; }
 +    if ( draggingPointer !== undefined || canChangeMode() === false ) { return; }
@@ -936,8 +948,8 @@ index f3feb7774..44a8e5ec8 100644
 +    } else {
 +        moveKnob(popupPanelData.level);
 +    }
- }
- 
++}
++
 +dom.on(modeControls, 'pointerup', endDrag);
 +dom.on(modeControls, 'pointercancel', endDrag);
 +dom.on(modeControls, 'lostpointercapture', endDrag);
@@ -945,25 +957,33 @@ index f3feb7774..44a8e5ec8 100644
  /******************************************************************************/
  
  dom.on('#gotoMatchedRules', 'click', ev => {
-@@ -327,11 +320,14 @@ async function init() {
+@@ -317,6 +310,8 @@ async function init() {
+     if ( url.hostname === '' ) { return false; }
+     if ( /^https?:/.test(url.protocol) === false ) { return false; }
+ 
++    dom.text('#popupHostname', punycode.toUnicode(tabURL.hostname));
++
+     const response = await sendMessage({
+         what: 'popupPanelData',
+         origin: url.origin,
+@@ -327,11 +322,12 @@ async function init() {
  
      renderAdminRules();
  
 -    setFilteringMode(popupPanelData.level);
+-
+-    dom.text('#hostname', punycode.toUnicode(tabURL.hostname));
 +    renderFilteringMode(popupPanelData.level);
 +    if ( popupPanelData.disabledFeatures?.includes('filteringMode') !== true ) {
 +        modeControls.removeAttribute('aria-disabled');
 +    }
- 
--    dom.text('#hostname', punycode.toUnicode(tabURL.hostname));
-+    qs$('#popupName').title = punycode.toUnicode(tabURL.hostname);
  
 -    dom.cl.toggle('#gotoMatchedRules', 'enabled',
 +    qs$('#gotoMatchedRules').disabled = !(
          popupPanelData.isSideloaded === true &&
          popupPanelData.developerMode &&
          typeof currentTab.id === 'number' &&
-@@ -341,22 +337,18 @@ async function init() {
+@@ -341,22 +337,21 @@ async function init() {
      const isHTTP = url.protocol === 'http:' || url.protocol === 'https:';
      dom.cl.toggle(dom.root, 'isHTTP', isHTTP);
  
@@ -984,17 +1004,20 @@ index f3feb7774..44a8e5ec8 100644
      } finally {
 -        dom.cl.remove(dom.body, 'loading', 'busy');
 +        dom.cl.remove(dom.body, 'loading');
++    }
++    const hostname = qs$('#popupHostname');
++    if ( hostname.textContent === '' ) {
++        hostname.textContent = i18n$('popupNoWebsite');
      }
-+    qs$('#popupName').title = i18n$('popupNoWebsite');
 +    modeControls.setAttribute('aria-valuetext', i18n$('popupNoWebsite'));
  }
  
  tryInit();
 diff --git a/platform/mv3/extension/popup.html b/platform/mv3/extension/popup.html
-index f71a57f42..4210243f6 100644
+index f71a57f42..c9eb167db 100644
 --- a/platform/mv3/extension/popup.html
 +++ b/platform/mv3/extension/popup.html
-@@ -8,54 +8,70 @@
+@@ -8,54 +8,73 @@
  <link rel="stylesheet" href="css/default.css">
  <link rel="stylesheet" href="css/common.css">
  <link rel="stylesheet" href="css/fa-icons.css">
@@ -1025,7 +1048,10 @@ index f71a57f42..4210243f6 100644
 -            <span class="fa-icon">bolt</span>
 +    <header class="popup-header">
 +        <img src="img/icon_64.png" alt="" width="26" height="26">
-+        <strong id="popupName" data-i18n="extName"></strong>
++        <div class="popup-identity">
++            <strong id="popupName" data-i18n="extName"></strong>
++            <bdi id="popupHostname"></bdi>
++        </div>
 +        <button type="button" id="gotoMatchedRules" class="header-action glass" aria-label="popupTipMatchedRules" data-i18n-title="popupTipMatchedRules" disabled>
 +            <span class="fa-icon" aria-hidden="true">list-alt</span>
 +        </button>
@@ -1038,7 +1064,7 @@ index f71a57f42..4210243f6 100644
 +            <span id="filteringModeLabel" data-i18n="popupFilteringStrengthLabel"></span>
 +            <strong id="modeName"></strong>
 +        </div>
-+        <div id="filteringModes" role="slider" tabindex="0" aria-labelledby="filteringModeLabel" aria-describedby="modeName" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" aria-disabled="true">
++        <div id="filteringModes" role="slider" tabindex="0" aria-labelledby="filteringModeLabel" aria-describedby="popupHostname modeName" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" aria-disabled="true">
 +            <div class="strength-track" aria-hidden="true">
 +                <span class="strength-rail"></span><span class="strength-fill"></span>
 +                <span class="strength-stop" data-level="0" data-i18n="filteringMode0Name"></span>
@@ -1070,19 +1096,20 @@ index f71a57f42..4210243f6 100644
 -        </span>
 -        <span id="gotoUnpicker" class="tool" tabindex="0">
 -            <span class="fa-icon">eye-open</span>
-+        </button>
-+        <button type="button" id="gotoUnpicker" class="tool-tile glass" disabled>
-+            <span class="fa-icon" aria-hidden="true">eye-open</span>
-             <span data-i18n="unpickerTipEnter">_</span>
+-            <span data-i18n="unpickerTipEnter">_</span>
 -        </span>
 -        <span id="gotoReport" class="tool enabled" tabindex="0">
 -            <span class="fa-icon">comment-alt</span>
-+            <small id="customFiltersHint" data-i18n="popupNoCustomFilters" hidden></small>
 +        </button>
 +        <button type="button" id="gotoReport" class="tool-tile glass">
 +            <span class="fa-icon" aria-hidden="true">comment-alt</span>
              <span data-i18n="popupTipReport">_</span>
 -        </span>
++        </button>
++        <button type="button" id="gotoUnpicker" class="tool-tile glass" disabled>
++            <span class="fa-icon" aria-hidden="true">eye-open</span>
++            <span data-i18n="unpickerTipEnter">_</span>
++            <small id="customFiltersHint" data-i18n="popupNoCustomFilters" hidden></small>
 +        </button>
      </div>
 -    <!-- -------- -->

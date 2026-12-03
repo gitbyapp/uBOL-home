@@ -1,6 +1,6 @@
 # Popup filtering strength slider
 
-This branch updates the Chromium popup with four labeled filtering modes, keyboard navigation, and pointer drag and snap. The header shows the localized extension name and keeps the active site in the name tooltip. Mode descriptions and error feedback appear in the popup. The existing host-permission and service-worker interfaces remain in use.
+This branch updates the Chromium popup with four labeled filtering modes, keyboard navigation, and pointer drag and snap. The header shows the extension name above the active hostname. Create a custom filter sits above Remove a custom filter. Optimal and Complete describe their filtering scope and behavior. Mode descriptions and error feedback appear in the popup. The existing host-permission and service-worker interfaces remain in use.
 
 ## Try the Chromium build
 
