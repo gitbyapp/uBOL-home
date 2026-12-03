@@ -48,10 +48,10 @@ index 4dc16b040..a2cf93ac6 100644
      "message": "Report an issue",
      "description": "Tooltip used for the 'chat' icon in the panel"
 diff --git a/platform/mv3/extension/css/popup.css b/platform/mv3/extension/css/popup.css
-index 4ba07d912..3f45fa28d 100644
+index 4ba07d912..4f9571703 100644
 --- a/platform/mv3/extension/css/popup.css
 +++ b/platform/mv3/extension/css/popup.css
-@@ -1,236 +1,365 @@
+@@ -1,236 +1,357 @@
 -@keyframes spin {
 -    0% { transform: rotate(0deg); }
 -    100% { transform: rotate(360deg); }
@@ -218,7 +218,7 @@ index 4ba07d912..3f45fa28d 100644
 +    flex: none;
  }
 -#hostname > span + span {
-+#hostname {
++#popupName {
 +    flex: 1;
 +    font-size: 1.2em;
      font-weight: 600;
@@ -227,14 +227,6 @@ index 4ba07d912..3f45fa28d 100644
 +    overflow: hidden;
 +    text-overflow: ellipsis;
 +    white-space: nowrap;
-+}
-+#hostname[data-truncated] {
-+    direction: rtl;
-+}
-+body.loading #hostname {
-+    background-color: var(--track);
-+    border-radius: 6px;
-+    block-size: .9em;
 +}
 +body[data-mode="0"] .popup-header > img,
 +body[data-mode="0"] .strength-knob img {
@@ -617,7 +609,7 @@ index 4ba07d912..3f45fa28d 100644
 +    }
  }
 diff --git a/platform/mv3/extension/js/popup.js b/platform/mv3/extension/js/popup.js
-index f3feb7774..ebfde96f7 100644
+index f3feb7774..44a8e5ec8 100644
 --- a/platform/mv3/extension/js/popup.js
 +++ b/platform/mv3/extension/js/popup.js
 @@ -36,183 +36,176 @@ function renderAdminRules() {
@@ -673,15 +665,15 @@ index f3feb7774..ebfde96f7 100644
 +    qs$('#gotoPicker').disabled = level === 0;
 +    qs$('#gotoUnpicker').disabled = level === 0 || !popupPanelData.hasCustomFilters;
 +    qs$('#customFiltersHint').hidden = Boolean(popupPanelData.hasCustomFilters);
-+}
-+
-+function canChangeMode() {
-+    return modeControls.hasAttribute('aria-disabled') === false &&
-+        modeControls.getAttribute('aria-busy') !== 'true';
  }
  
 -async function commitFilteringMode() {
 -    if ( tabURL.hostname === '' ) { return; }
++function canChangeMode() {
++    return modeControls.hasAttribute('aria-disabled') === false &&
++        modeControls.getAttribute('aria-busy') !== 'true';
++}
++
 +async function commitFilteringMode(afterLevel) {
 +    if ( canChangeMode() === false ) { return; }
      const targetHostname = tabURL.hostname;
@@ -732,12 +724,12 @@ index f3feb7774..ebfde96f7 100644
                  origins: [ `*://*.${targetHostname}/*` ],
              });
 -        } catch {
--        }
++            if ( granted !== true ) { return; }
+         }
 -        if ( granted !== true ) {
 -            setFilteringMode(beforeLevel);
 -            return;
-+            if ( granted !== true ) { return; }
-         }
+-        }
 -    }
 -    dom.text(
 -        '#filteringModeText > span:nth-of-type(1)',
@@ -953,34 +945,25 @@ index f3feb7774..ebfde96f7 100644
  /******************************************************************************/
  
  dom.on('#gotoMatchedRules', 'click', ev => {
-@@ -327,11 +320,22 @@ async function init() {
+@@ -327,11 +320,14 @@ async function init() {
  
      renderAdminRules();
  
 -    setFilteringMode(popupPanelData.level);
--
--    dom.text('#hostname', punycode.toUnicode(tabURL.hostname));
 +    renderFilteringMode(popupPanelData.level);
 +    if ( popupPanelData.disabledFeatures?.includes('filteringMode') !== true ) {
 +        modeControls.removeAttribute('aria-disabled');
 +    }
  
+-    dom.text('#hostname', punycode.toUnicode(tabURL.hostname));
++    qs$('#popupName').title = punycode.toUnicode(tabURL.hostname);
+ 
 -    dom.cl.toggle('#gotoMatchedRules', 'enabled',
-+    const hostname = punycode.toUnicode(tabURL.hostname);
-+    const hostnameNode = qs$('#hostname');
-+    hostnameNode.title = hostname;
-+    const characters = Array.from(hostname);
-+    const truncated = characters.length > 30;
-+    hostnameNode.toggleAttribute('data-truncated', truncated);
-+    hostnameNode.firstElementChild.textContent = truncated
-+        ? `\u2026${characters.slice(-29).join('')}`
-+        : hostname;
-+
 +    qs$('#gotoMatchedRules').disabled = !(
          popupPanelData.isSideloaded === true &&
          popupPanelData.developerMode &&
          typeof currentTab.id === 'number' &&
-@@ -341,22 +345,18 @@ async function init() {
+@@ -341,22 +337,18 @@ async function init() {
      const isHTTP = url.protocol === 'http:' || url.protocol === 'https:';
      dom.cl.toggle(dom.root, 'isHTTP', isHTTP);
  
@@ -1002,13 +985,13 @@ index f3feb7774..ebfde96f7 100644
 -        dom.cl.remove(dom.body, 'loading', 'busy');
 +        dom.cl.remove(dom.body, 'loading');
      }
-+    dom.text('#hostname > bdi', i18n$('popupNoWebsite'));
++    qs$('#popupName').title = i18n$('popupNoWebsite');
 +    modeControls.setAttribute('aria-valuetext', i18n$('popupNoWebsite'));
  }
  
  tryInit();
 diff --git a/platform/mv3/extension/popup.html b/platform/mv3/extension/popup.html
-index f71a57f42..112dea6db 100644
+index f71a57f42..4210243f6 100644
 --- a/platform/mv3/extension/popup.html
 +++ b/platform/mv3/extension/popup.html
 @@ -8,54 +8,70 @@
@@ -1042,7 +1025,7 @@ index f71a57f42..112dea6db 100644
 -            <span class="fa-icon">bolt</span>
 +    <header class="popup-header">
 +        <img src="img/icon_64.png" alt="" width="26" height="26">
-+        <strong id="hostname"><bdi></bdi></strong>
++        <strong id="popupName" data-i18n="extName"></strong>
 +        <button type="button" id="gotoMatchedRules" class="header-action glass" aria-label="popupTipMatchedRules" data-i18n-title="popupTipMatchedRules" disabled>
 +            <span class="fa-icon" aria-hidden="true">list-alt</span>
 +        </button>
