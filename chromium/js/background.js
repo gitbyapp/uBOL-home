@@ -881,7 +881,7 @@ const isFullyInitialized = start().then(( ) => {
 });
 
 runtime.onMessage.addListener((request, sender, callback) => {
-    if ( request.what.includes(':') ) { return; }
+    if ( typeof request?.what !== 'string' || request.what.includes(':') ) { return; }
     onMessage(request, sender).then(callback);
     return true;
 });
@@ -889,6 +889,7 @@ runtime.onMessage.addListener((request, sender, callback) => {
 if ( supportsUserScripts() && runtime.onUserScriptMessage ) {
     browser.userScripts.configureWorld({ messaging: true });
     runtime.onUserScriptMessage.addListener((request, sender, callback) => {
+        if ( typeof request?.what !== 'string' ) { return; }
         onMessage(request, sender).then(callback);
         return true;
     });
