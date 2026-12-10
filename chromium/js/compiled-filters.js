@@ -269,8 +269,7 @@ async function update() {
 
 export async function updateCompiledFilters() {
     if ( supportsOffscreenDocument !== true ) { return false; }
-    pendingRegister = pendingRegister.then(( ) => update());
-    return pendingRegister;
+    return queueFilterTask(update);
 }
 
 /******************************************************************************/
@@ -280,10 +279,16 @@ export async function updateCompiledFilters() {
 
 export async function registerUserScripts() {
     if ( supportsOffscreenDocument !== true ) { return false; }
-    pendingRegister = pendingRegister.then(( ) => register());
-    return pendingRegister;
+    return queueFilterTask(register);
 }
 
 /******************************************************************************/
 
 let pendingRegister = Promise.resolve();
+
+function queueFilterTask(task) {
+    const result = pendingRegister.then(task);
+    // A failed operation must not prevent later filter saves or registrations.
+    pendingRegister = result.catch(( ) => undefined);
+    return result;
+}
